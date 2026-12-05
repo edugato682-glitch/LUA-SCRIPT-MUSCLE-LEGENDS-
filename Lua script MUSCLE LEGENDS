@@ -1,125 +1,212 @@
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local Stats = game:GetService("Stats")
-local UserInputService = game:GetService("UserInputService")
-local VirtualUser = game:GetService("VirtualUser")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local HomeTab = CreateTab("Home")
+local MainTab = CreateTab("Main")
+local TeleporteTab = CreateTab("Teleporte")
+local PlayerTab = CreateTab("Player")
+local ConfigTab = CreateTab("Config")
+local CreditsTab = CreateTab("Credits")
 
-local LocalPlayer = Players.LocalPlayer
-local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+AddLabel(HomeTab, "Bem-vindo, " .. LocalPlayer.DisplayName .. "!", Color3.fromRGB(160, 120, 255))
+local FpsLabel = AddLabel(HomeTab, "FPS: Calculando...", Color3.fromRGB(100, 255, 140))
+local PingLabel = AddLabel(HomeTab, "Ping: Calculando...", Color3.fromRGB(100, 200, 255))
 
-if PlayerGui:FindFirstChild("ZepHubUI") then
-    PlayerGui:FindFirstChild("ZepHubUI"):Destroy()
-end
-
-local ToggleKey = Enum.KeyCode.RightControl
-local BindingKey = false
-local AntiAfkEnabled = false
-local TargetPlayerName = ""
-local SelectedRockCF = CFrame.new(-129, 7, 1896)
-
-local Flags = {
-    Weight = false,
-    Pushups = false,
-    Situps = false,
-    Handstands = false,
-    Punch = false,
-    AutoRock = false,
-    Rebirth = false,
-    JoinBrawl = false,
-    WinBrawl = false,
-    KillAll = false,
-    KillTarget = false,
-    AntiKnockback = false,
-    AntiRagdoll = false
-}
-
-local ScreenGui = Instance.new("ScreenGui")
-ScreenGui.Name = "ZepHubUI"
-ScreenGui.ResetOnSpawn = false
-ScreenGui.Parent = PlayerGui
-
-local MainFrame = Instance.new("Frame")
-MainFrame.Name = "MainFrame"
-MainFrame.Size = UDim2.new(0, 520, 0, 340)
-MainFrame.Position = UDim2.new(0.5, -260, 0.5, -170)
-MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 26)
-MainFrame.BorderSizePixel = 0
-MainFrame.Parent = ScreenGui
-
-local MainCorner = Instance.new("UICorner")
-MainCorner.CornerRadius = UDim.new(0, 10)
-MainCorner.Parent = MainFrame
-
-local MainStroke = Instance.new("UIStroke")
-MainStroke.Color = Color3.fromRGB(130, 70, 255)
-MainStroke.Thickness = 1.5
-MainStroke.Parent = MainFrame
-
-local TopBar = Instance.new("Frame")
-TopBar.Name = "TopBar"
-TopBar.Size = UDim2.new(1, 0, 0, 40)
-TopBar.BackgroundColor3 = Color3.fromRGB(26, 26, 34)
-TopBar.BorderSizePixel = 0
-TopBar.Parent = MainFrame
-
-local TopCorner = Instance.new("UICorner")
-TopCorner.CornerRadius = UDim.new(0, 10)
-TopCorner.Parent = TopBar
-
-local TitleLabel = Instance.new("TextLabel")
-TitleLabel.Size = UDim2.new(1, -50, 1, 0)
-TitleLabel.Position = UDim2.new(0, 15, 0, 0)
-TitleLabel.BackgroundTransparency = 1
-TitleLabel.Text = "ZEP HUB MUSCLELEGNDS"
-TitleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-TitleLabel.Font = Enum.Font.GothamBold
-TitleLabel.TextSize = 15
-TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
-TitleLabel.Parent = TopBar
-
-local MinimizeBtn = Instance.new("TextButton")
-MinimizeBtn.Size = UDim2.new(0, 30, 0, 30)
-MinimizeBtn.Position = UDim2.new(1, -35, 0, 5)
-MinimizeBtn.BackgroundColor3 = Color3.fromRGB(220, 50, 60)
-MinimizeBtn.Text = "X"
-MinimizeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-MinimizeBtn.Font = Enum.Font.GothamBold
-MinimizeBtn.TextSize = 14
-MinimizeBtn.Parent = TopBar
-
-local MinCorner = Instance.new("UICorner")
-MinCorner.CornerRadius = UDim.new(0, 6)
-MinCorner.Parent = MinimizeBtn
-
-MinimizeBtn.MouseButton1Click:Connect(function()
-    MainFrame.Visible = false
-end)
-
-local dragging, dragInput, dragStart, startPos
-TopBar.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-        dragging = true
-        dragStart = input.Position
-        startPos = MainFrame.Position
+local lastUpdate = tick()
+local frames = 0
+RunService.RenderStepped:Connect(function()
+    frames = frames + 1
+    if tick() - lastUpdate >= 0.5 then
+        local fps = math.floor(frames / (tick() - lastUpdate))
+        FpsLabel.Text = "  FPS: " .. tostring(fps)
+        frames = 0
+        lastUpdate = tick()
+        
+        local ping = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue())
+        PingLabel.Text = "  Ping: " .. tostring(ping) .. " ms"
     end
 end)
-TopBar.InputChanged:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-        dragInput = input
+
+AddSection(MainTab, "AUTO TRAIN & REBIRTH", Color3.fromRGB(160, 120, 255))
+AddToggle(MainTab, "Auto Peso (Weight)", "Weight")
+AddToggle(MainTab, "Auto Flexão (Pushups)", "Pushups")
+AddToggle(MainTab, "Auto Abdominal (Situps)", "Situps")
+AddToggle(MainTab, "Auto Barra (Handstands)", "Handstands")
+AddToggle(MainTab, "Auto Soco (Punch)", "Punch")
+AddToggle(MainTab, "Auto Rebirth", "Rebirth")
+
+local ClaimBtn
+ClaimBtn = AddButton(MainTab, "Coletar Recompensas Grátis", function()
+    ClaimBtn.Text = "Coletando..."
+    ClaimFreeRewards()
+    ClaimBtn.Text = "Recompensas Coletadas!"
+    ClaimBtn.BackgroundColor3 = Color3.fromRGB(40, 160, 80)
+    task.wait(1.5)
+    ClaimBtn.Text = "Coletar Recompensas Grátis"
+    ClaimBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 60)
+end)
+
+AddSection(MainTab, "BRAWL", Color3.fromRGB(255, 95, 110))
+AddToggle(MainTab, "Auto Join Brawl", "JoinBrawl")
+AddToggle(MainTab, "Auto Win Brawl", "WinBrawl")
+
+AddSection(MainTab, "AUTO FARM", Color3.fromRGB(255, 190, 70))
+AddDropdown(MainTab, "Pedra", RockOptions, function(cf)
+    SelectedRockCF = cf
+    if Flags.AutoRock then
+        TeleportTo(SelectedRockCF)
     end
 end)
-UserInputService.InputChanged:Connect(function(input)
-    if input == dragInput and dragging then
-        local delta = input.Position - dragStart
-        MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+
+local AutoRockBtn
+AutoRockBtn = AddButton(MainTab, "Auto Farm Pedra (Punch): OFF", function()
+    Flags.AutoRock = not Flags.AutoRock
+    if Flags.AutoRock then
+        AutoRockBtn.Text = "Auto Farm Pedra (Punch): ON"
+        AutoRockBtn.BackgroundColor3 = Color3.fromRGB(40, 160, 80)
+        if SelectedRockCF then
+            TeleportTo(SelectedRockCF)
+        end
+    else
+        AutoRockBtn.Text = "Auto Farm Pedra (Punch): OFF"
+        AutoRockBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 60)
     end
 end)
-UserInputService.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-        dragging = false
+
+AddDropdown(MainTab, "Bench Press", BenchOptions, function(cf)
+    SelectedBenchCF = cf
+    if Flags.AutoBench then
+        TeleportTo(SelectedBenchCF)
+        task.wait(0.3)
+        InteractAndEnterMachine()
     end
 end)
+
+local AutoBenchBtn
+AutoBenchBtn = AddButton(MainTab, "Auto Farm Bench Press: OFF", function()
+    Flags.AutoBench = not Flags.AutoBench
+    if Flags.AutoBench then
+        AutoBenchBtn.Text = "Auto Farm Bench Press: ON"
+        AutoBenchBtn.BackgroundColor3 = Color3.fromRGB(40, 160, 80)
+        if SelectedBenchCF then
+            TeleportTo(SelectedBenchCF)
+            task.wait(0.3)
+            InteractAndEnterMachine()
+        end
+    else
+        AutoBenchBtn.Text = "Auto Farm Bench Press: OFF"
+        AutoBenchBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 60)
+    end
+end)
+
+AddLabel(TeleporteTab, "Ilhas Principais (Destaque)", Color3.fromRGB(255, 210, 90))
+AddButton(TeleporteTab, "Muscle King Gym (15 Renascimentos)", function()
+    TeleportTo(CFrame.new(-8580, 50, -6065))
+end)
+AddButton(TeleporteTab, "Selva / Jungle Gym (60 Renascimentos)", function()
+    TeleportTo(CFrame.new(-8177, 63, 1894))
+end)
+
+AddLabel(TeleporteTab, "Outras Ilhas e Academias", Color3.fromRGB(160, 120, 255))
+AddButton(TeleporteTab, "Spawn / Main Island", function() TeleportTo(CFrame.new(0, 15, 0)) end)
+AddButton(TeleporteTab, "Tiny Island (< 1K Força)", function() TeleportTo(CFrame.new(-122, 10, 1918)) end)
+AddButton(TeleporteTab, "Frost Gym (1 Renascimento)", function() TeleportTo(CFrame.new(-3013, 43, -335)) end)
+AddButton(TeleporteTab, "Mythical Gym (5 Renascimentos)", function() TeleportTo(CFrame.new(2371, 43, 1264)) end)
+AddButton(TeleporteTab, "Eternal Gym (15 Renascimentos)", function() TeleportTo(CFrame.new(-7174, 49, 1075)) end)
+AddButton(TeleporteTab, "Legends Gym (30 Renascimentos)", function() TeleportTo(CFrame.new(4107, 1024, -3804)) end)
+
+AddLabel(PlayerTab, "Modificações do Personagem", Color3.fromRGB(200, 200, 200))
+AddButton(PlayerTab, "Velocidade Rápida (WalkSpeed 80)", function()
+    if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+        LocalPlayer.Character.Humanoid.WalkSpeed = 80
+    end
+end)
+AddButton(PlayerTab, "Velocidade Normal (WalkSpeed 16)", function()
+    if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+        LocalPlayer.Character.Humanoid.WalkSpeed = 16
+    end
+end)
+AddButton(PlayerTab, "Super Pulo (JumpPower 120)", function()
+    if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+        LocalPlayer.Character.Humanoid.UseJumpPower = true
+        LocalPlayer.Character.Humanoid.JumpPower = 120
+    end
+end)
+AddToggle(PlayerTab, "Anti-Knockback", "AntiKnockback")
+AddToggle(PlayerTab, "Anti-Ragdoll", "AntiRagdoll")
+
+AddSection(PlayerTab, "KILL", Color3.fromRGB(255, 70, 85))
+AddPlayerDropdown(PlayerTab, "Alvo", Color3.fromRGB(255, 70, 85), function(plr)
+    SelectedTargetPlayer = plr
+end)
+
+local TpPlayerBtn
+TpPlayerBtn = AddButton(PlayerTab, "Teleport Player (Alvo)", function()
+    local target = SelectedTargetPlayer
+    if target and target.Parent == Players and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
+        TeleportTo(target.Character.HumanoidRootPart.CFrame * CFrame.new(0, 0, 3))
+        TpPlayerBtn.Text = "Teleportado para " .. target.DisplayName .. "!"
+        TpPlayerBtn.BackgroundColor3 = Color3.fromRGB(40, 160, 80)
+    else
+        TpPlayerBtn.Text = "Selecione um player na lista!"
+        TpPlayerBtn.BackgroundColor3 = Color3.fromRGB(180, 45, 55)
+    end
+    task.wait(1.2)
+    TpPlayerBtn.Text = "Teleport Player (Alvo)"
+    TpPlayerBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 60)
+end)
+
+AddToggle(PlayerTab, "Kill Player (Alvo)", "KillTarget")
+AddToggle(PlayerTab, "Kill All (Matar Todos)", "KillAll")
+
+AddLabel(ConfigTab, "Configurações do Hub", Color3.fromRGB(200, 200, 200))
+
+local KeybindBtn
+KeybindBtn = AddButton(ConfigTab, "Tecla de Atalho: " .. ToggleKey.Name, function()
+    BindingKey = true
+    KeybindBtn.Text = "Pressione qualquer tecla..."
+    KeybindBtn.BackgroundColor3 = Color3.fromRGB(130, 70, 255)
+end)
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if BindingKey and input.UserInputType == Enum.UserInputType.Keyboard then
+        ToggleKey = input.KeyCode
+        KeybindBtn.Text = "Tecla de Atalho: " .. ToggleKey.Name
+        KeybindBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 60)
+        BindingKey = false
+    elseif not gameProcessed and input.KeyCode == ToggleKey then
+        MainFrame.Visible = not MainFrame.Visible
+    end
+end)
+
+local AntiAfkBtn
+AntiAfkBtn = AddButton(ConfigTab, "Anti-AFK: DESATIVADO", function()
+    AntiAfkEnabled = not AntiAfkEnabled
+    if AntiAfkEnabled then
+        AntiAfkBtn.Text = "Anti-AFK: ATIVADO"
+        AntiAfkBtn.BackgroundColor3 = Color3.fromRGB(40, 160, 80)
+    else
+        AntiAfkBtn.Text = "Anti-AFK: DESATIVADO"
+        AntiAfkBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 60)
+    end
+end)
+
+LocalPlayer.Idled:Connect(function()
+    if AntiAfkEnabled then
+        VirtualUser:CaptureController()
+        VirtualUser:ClickButton2(Vector2.new())
+    end
+end)
+
+local DestroyBtn = AddButton(ConfigTab, "Fechar Hub Completamente", function()
+    ScreenGui:Destroy()
+end)
+DestroyBtn.BackgroundColor3 = Color3.fromRGB(180, 45, 55)
+
+AddLabel(CreditsTab, "Créditos do Projeto", Color3.fromRGB(200, 200, 200))
+AddLabel(CreditsTab, "DESENVOLVEDORE: ZEP STUDIOS", Color3.fromRGB(160, 120, 255))
+AddLabel(CreditsTab, "CREATOR: DUDU4Z", Color3.fromRGB(255, 220, 100))
+
+Tabs["Home"].Visible = true
+TabButtons["Home"].BackgroundColor3 = Color3.fromRGB(130, 70, 255)
+TabButtons["Home"].TextColor3 = Color3.fromRGB(255, 255, 255)
 local Sidebar = Instance.new("Frame")
 Sidebar.Name = "Sidebar"
 Sidebar.Size = UDim2.new(0, 130, 1, -50)
@@ -294,36 +381,6 @@ local function AddToggle(parent, text, flagKey)
     end)
     return btn
 end
-
-local function AddTextBox(parent, placeholder, onChanged)
-    local box = Instance.new("TextBox")
-    box.Size = UDim2.new(1, -8, 0, 34)
-    box.BackgroundColor3 = Color3.fromRGB(32, 32, 46)
-    box.PlaceholderText = placeholder
-    box.PlaceholderColor3 = Color3.fromRGB(140, 140, 155)
-    box.Text = ""
-    box.TextColor3 = Color3.fromRGB(255, 255, 255)
-    box.Font = Enum.Font.GothamSemibold
-    box.TextSize = 13
-    box.ClearTextOnFocus = false
-    box.LayoutOrder = NextOrder()
-    box.Parent = parent
-
-    local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, 6)
-    c.Parent = box
-
-    local s = Instance.new("UIStroke")
-    s.Color = Color3.fromRGB(90, 60, 180)
-    s.Thickness = 1
-    s.Parent = box
-
-    box:GetPropertyChangedSignal("Text"):Connect(function()
-        if onChanged then onChanged(box.Text) end
-    end)
-    return box
-end
-
 local function AddDropdown(parent, title, options, onSelect)
     local isOpen = false
     local mainBtn = Instance.new("TextButton")
@@ -397,6 +454,102 @@ local function AddDropdown(parent, title, options, onSelect)
 
     return mainBtn
 end
+
+local function AddPlayerDropdown(parent, title, accentColor, onSelect)
+    local isOpen = false
+    local mainBtn = Instance.new("TextButton")
+    mainBtn.Size = UDim2.new(1, -8, 0, 34)
+    mainBtn.BackgroundColor3 = Color3.fromRGB(38, 38, 54)
+    mainBtn.Text = "  " .. title .. ": Nenhum  ▼"
+    mainBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    mainBtn.Font = Enum.Font.GothamBold
+    mainBtn.TextSize = 13
+    mainBtn.TextXAlignment = Enum.TextXAlignment.Left
+    mainBtn.LayoutOrder = NextOrder()
+    mainBtn.Parent = parent
+
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, 6)
+    c.Parent = mainBtn
+
+    local s = Instance.new("UIStroke")
+    s.Color = accentColor or Color3.fromRGB(255, 70, 85)
+    s.Thickness = 1
+    s.Parent = mainBtn
+
+    local listFrame = Instance.new("Frame")
+    listFrame.Size = UDim2.new(1, -8, 0, 36)
+    listFrame.BackgroundColor3 = Color3.fromRGB(28, 28, 38)
+    listFrame.Visible = false
+    listFrame.LayoutOrder = NextOrder()
+    listFrame.Parent = parent
+
+    local lc = Instance.new("UICorner")
+    lc.CornerRadius = UDim.new(0, 6)
+    lc.Parent = listFrame
+
+    local lLayout = Instance.new("UIListLayout")
+    lLayout.Padding = UDim.new(0, 2)
+    lLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    lLayout.Parent = listFrame
+
+    local lPad = Instance.new("UIPadding")
+    lPad.PaddingTop = UDim.new(0, 3)
+    lPad.Parent = listFrame
+
+    local function RefreshPlayers()
+        for _, child in ipairs(listFrame:GetChildren()) do
+            if child:IsA("TextButton") then child:Destroy() end
+        end
+        local count = 0
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr ~= LocalPlayer then
+                count = count + 1
+                local itemBtn = Instance.new("TextButton")
+                itemBtn.Size = UDim2.new(1, -8, 0, 28)
+                itemBtn.BackgroundColor3 = Color3.fromRGB(42, 42, 58)
+                itemBtn.Text = plr.DisplayName .. " (@" .. plr.Name .. ")"
+                itemBtn.TextColor3 = Color3.fromRGB(220, 220, 235)
+                itemBtn.Font = Enum.Font.GothamSemibold
+                itemBtn.TextSize = 12
+                itemBtn.Parent = listFrame
+
+                local ic = Instance.new("UICorner")
+                ic.CornerRadius = UDim.new(0, 4)
+                ic.Parent = itemBtn
+
+                itemBtn.MouseButton1Click:Connect(function()
+                    isOpen = false
+                    listFrame.Visible = false
+                    mainBtn.Text = "  " .. title .. ": " .. plr.DisplayName .. "  ▼"
+                    if onSelect then onSelect(plr) end
+                end)
+            end
+        end
+        if count == 0 then
+            count = 1
+            local emptyBtn = Instance.new("TextButton")
+            emptyBtn.Size = UDim2.new(1, -8, 0, 28)
+            emptyBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 48)
+            emptyBtn.Text = "Nenhum outro jogador no servidor"
+            emptyBtn.TextColor3 = Color3.fromRGB(160, 160, 175)
+            emptyBtn.Font = Enum.Font.GothamSemibold
+            emptyBtn.TextSize = 12
+            emptyBtn.Parent = listFrame
+        end
+        listFrame.Size = UDim2.new(1, -8, 0, count * 30 + 6)
+    end
+
+    mainBtn.MouseButton1Click:Connect(function()
+        isOpen = not isOpen
+        if isOpen then RefreshPlayers() end
+        listFrame.Visible = isOpen
+        local arrow = isOpen and "▲" or "▼"
+        mainBtn.Text = string.gsub(mainBtn.Text, "[▼▲]", arrow)
+    end)
+
+    return mainBtn
+end
 local function TeleportTo(cframe)
     if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
         LocalPlayer.Character.HumanoidRootPart.CFrame = cframe
@@ -417,17 +570,36 @@ local function EquipAndUseTool(toolName)
     end
 end
 
-local function FindPlayerByPartialName(str)
-    if str == "" then return nil end
-    str = string.lower(str)
-    for _, plr in ipairs(Players:GetPlayers()) do
-        if plr ~= LocalPlayer then
-            if string.find(string.lower(plr.Name), str, 1, true) or string.find(string.lower(plr.DisplayName), str, 1, true) then
-                return plr
+local function InteractAndEnterMachine()
+    local char = LocalPlayer.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+
+    local targetSeat = nil
+    local minDist = 100
+
+    for _, obj in ipairs(workspace:GetDescendants()) do
+        if obj.Name == "interactSeat" and obj:IsA("BasePart") then
+            local dist = (obj.Position - root.Position).Magnitude
+            if dist < minDist then
+                minDist = dist
+                targetSeat = obj
             end
         end
     end
-    return nil
+
+    if targetSeat then
+        root.CFrame = targetSeat.CFrame + Vector3.new(0, 3.5, 0)
+        local rEvents = ReplicatedStorage:FindFirstChild("rEvents")
+        if rEvents and rEvents:FindFirstChild("machineInteractRemote") then
+            pcall(function()
+                rEvents.machineInteractRemote:InvokeServer("useMachine", targetSeat.Parent)
+            end)
+            pcall(function()
+                rEvents.machineInteractRemote:InvokeServer("useMachine", targetSeat)
+            end)
+        end
+    end
 end
 
 local RockOptions = {
@@ -437,9 +609,19 @@ local RockOptions = {
     {label = "Pedra 150K Durabilidade (Frost)", value = CFrame.new(-2576, 7, -276)},
     {label = "Pedra 400K Durabilidade (Mythical)", value = CFrame.new(2223, 8, 1248)},
     {label = "Pedra 750K Durabilidade (Eternal)", value = CFrame.new(-7230, 8, -1277)},
-    {label = "Pedra 1M Durabilidade (Legends)", value = CFrame.new(4160, 991, -3933)},
+    {label = "Pedra 1M Durabilidade (Legends)", value = CFrame.new(4187, 911, -4064)},
     {label = "Pedra 5M Durabilidade (Muscle King)", value = CFrame.new(-8938, 17, -5999)},
     {label = "Pedra 10M Durabilidade (Selva)", value = CFrame.new(-7663, 6, 2800)}
+}
+
+local BenchOptions = {
+    {label = "Muscle King Gym", value = CFrame.new(-8580, 50, -6065)},
+    {label = "Selva / Jungle Gym", value = CFrame.new(-8177, 63, 1894)},
+    {label = "Tiny Island", value = CFrame.new(-122, 10, 1918)},
+    {label = "Frost Gym", value = CFrame.new(-3013, 43, -335)},
+    {label = "Mythical Gym", value = CFrame.new(2371, 43, 1264)},
+    {label = "Eternal Gym", value = CFrame.new(-7174, 49, 1075)},
+    {label = "Legends Gym", value = CFrame.new(4107, 1024, -3804)}
 }
 
 local function ClaimFreeRewards()
@@ -489,7 +671,9 @@ RunService.Heartbeat:Connect(function()
                 hum:ChangeState(Enum.HumanoidStateType.GettingUp)
             end
             hum.PlatformStand = false
-            hum.Sit = false
+            if not Flags.AutoBench then
+                hum.Sit = false
+            end
         end
     end
 end)
@@ -503,6 +687,18 @@ task.spawn(function()
         if Flags.Handstands then EquipAndUseTool("Handstands") end
         if Flags.Punch or Flags.AutoRock or Flags.WinBrawl or Flags.KillAll or Flags.KillTarget then
             EquipAndUseTool("Punch")
+        end
+        if Flags.AutoBench then
+            local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid")
+            if hum and not hum.Sit then
+                InteractAndEnterMachine()
+                task.wait(0.5)
+            else
+                local muscleEvent = LocalPlayer:FindFirstChild("muscleEvent")
+                if muscleEvent then
+                    pcall(function() muscleEvent:FireServer("rep") end)
+                end
+            end
         end
     end
 end)
@@ -524,8 +720,8 @@ task.spawn(function()
                     end
                 end
             elseif Flags.KillTarget then
-                local target = FindPlayerByPartialName(TargetPlayerName)
-                if target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
+                local target = SelectedTargetPlayer
+                if target and target.Parent == Players and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
                     local hum = target.Character:FindFirstChild("Humanoid")
                     if hum and hum.Health > 0 then
                         myRoot.CFrame = target.Character.HumanoidRootPart.CFrame * CFrame.new(0, 0, 2)
@@ -622,21 +818,47 @@ AutoRockBtn = AddButton(MainTab, "Auto Farm Pedra (Punch): OFF", function()
     end
 end)
 
+AddDropdown(MainTab, "Bench Press", BenchOptions, function(cf)
+    SelectedBenchCF = cf
+    if Flags.AutoBench then
+        TeleportTo(SelectedBenchCF)
+        task.wait(0.3)
+        InteractAndEnterMachine()
+    end
+end)
+
+local AutoBenchBtn
+AutoBenchBtn = AddButton(MainTab, "Auto Farm Bench Press: OFF", function()
+    Flags.AutoBench = not Flags.AutoBench
+    if Flags.AutoBench then
+        AutoBenchBtn.Text = "Auto Farm Bench Press: ON"
+        AutoBenchBtn.BackgroundColor3 = Color3.fromRGB(40, 160, 80)
+        if SelectedBenchCF then
+            TeleportTo(SelectedBenchCF)
+            task.wait(0.3)
+            InteractAndEnterMachine()
+        end
+    else
+        AutoBenchBtn.Text = "Auto Farm Bench Press: OFF"
+        AutoBenchBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 60)
+    end
+end)
+
 AddLabel(TeleporteTab, "Ilhas Principais (Destaque)", Color3.fromRGB(255, 210, 90))
 AddButton(TeleporteTab, "Muscle King Gym (15 Renascimentos)", function()
-    TeleportTo(CFrame.new(-8625.92, 13.56, -5730.47))
+    TeleportTo(CFrame.new(-8580, 50, -6065))
 end)
 AddButton(TeleporteTab, "Selva / Jungle Gym (60 Renascimentos)", function()
-    TeleportTo(CFrame.new(-7510, 25, 2900))
+    TeleportTo(CFrame.new(-8177, 63, 1894))
 end)
 
 AddLabel(TeleporteTab, "Outras Ilhas e Academias", Color3.fromRGB(160, 120, 255))
 AddButton(TeleporteTab, "Spawn / Main Island", function() TeleportTo(CFrame.new(0, 15, 0)) end)
-AddButton(TeleporteTab, "Tiny Island (< 1K Força)", function() TeleportTo(CFrame.new(-4.25, 221, 1963.6)) end)
-AddButton(TeleporteTab, "Frost Gym (1 Renascimento)", function() TeleportTo(CFrame.new(-2752.56, 125.82, -386.73)) end)
-AddButton(TeleporteTab, "Mythical Gym (5 Renascimentos)", function() TeleportTo(CFrame.new(2386.89, 139.6, 1094.26)) end)
-AddButton(TeleporteTab, "Eternal Gym (15 Renascimentos)", function() TeleportTo(CFrame.new(-6917.79, 182.35, -1336.63)) end)
-AddButton(TeleporteTab, "Legends Gym (30 Renascimentos)", function() TeleportTo(CFrame.new(4298.6, 1121.89, -3898.68)) end)
+AddButton(TeleporteTab, "Tiny Island (< 1K Força)", function() TeleportTo(CFrame.new(-122, 10, 1918)) end)
+AddButton(TeleporteTab, "Frost Gym (1 Renascimento)", function() TeleportTo(CFrame.new(-3013, 43, -335)) end)
+AddButton(TeleporteTab, "Mythical Gym (5 Renascimentos)", function() TeleportTo(CFrame.new(2371, 43, 1264)) end)
+AddButton(TeleporteTab, "Eternal Gym (15 Renascimentos)", function() TeleportTo(CFrame.new(-7174, 49, 1075)) end)
+AddButton(TeleporteTab, "Legends Gym (30 Renascimentos)", function() TeleportTo(CFrame.new(4107, 1024, -3804)) end)
 
 AddLabel(PlayerTab, "Modificações do Personagem", Color3.fromRGB(200, 200, 200))
 AddButton(PlayerTab, "Velocidade Rápida (WalkSpeed 80)", function()
@@ -659,19 +881,19 @@ AddToggle(PlayerTab, "Anti-Knockback", "AntiKnockback")
 AddToggle(PlayerTab, "Anti-Ragdoll", "AntiRagdoll")
 
 AddSection(PlayerTab, "KILL", Color3.fromRGB(255, 70, 85))
-AddTextBox(PlayerTab, "Digite o Nick do Player (ex: Dudu)...", function(text)
-    TargetPlayerName = text
+AddPlayerDropdown(PlayerTab, "Alvo", Color3.fromRGB(255, 70, 85), function(plr)
+    SelectedTargetPlayer = plr
 end)
 
 local TpPlayerBtn
 TpPlayerBtn = AddButton(PlayerTab, "Teleport Player (Alvo)", function()
-    local target = FindPlayerByPartialName(TargetPlayerName)
-    if target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
+    local target = SelectedTargetPlayer
+    if target and target.Parent == Players and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
         TeleportTo(target.Character.HumanoidRootPart.CFrame * CFrame.new(0, 0, 3))
         TpPlayerBtn.Text = "Teleportado para " .. target.DisplayName .. "!"
         TpPlayerBtn.BackgroundColor3 = Color3.fromRGB(40, 160, 80)
     else
-        TpPlayerBtn.Text = "Player não encontrado!"
+        TpPlayerBtn.Text = "Selecione um player na lista!"
         TpPlayerBtn.BackgroundColor3 = Color3.fromRGB(180, 45, 55)
     end
     task.wait(1.2)
